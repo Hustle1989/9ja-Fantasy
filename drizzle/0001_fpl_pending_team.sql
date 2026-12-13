@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "fpl_pending_team_id" integer;
