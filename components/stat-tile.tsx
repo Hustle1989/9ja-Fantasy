@@ -11,7 +11,7 @@ function Sparkline({ values }: { values: number[] }) {
   const pts = values.map((v, i) => [(i / (values.length - 1)) * (w - 4) + 2, h - 3 - ((v - min) / span) * (h - 6)] as const);
   const last = pts[pts.length - 1];
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden className="hidden shrink-0 overflow-visible sm:block">
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden className="ml-auto hidden shrink-0 overflow-visible sm:block">
       <polyline
         points={pts.map(([x, y]) => `${x},${y}`).join(" ")}
         fill="none"
@@ -56,8 +56,9 @@ export function StatTile({
         <p className="text-sm text-muted-foreground">{label}</p>
         {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
       </div>
-      <div className="flex items-end justify-between gap-3">
-        <p className="truncate font-display text-xl font-semibold tracking-tight sm:text-[1.7rem]">{value}</p>
+      {/* The number never gives way to the sparkline: when both don't fit, the sparkline wraps below. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+        <p className="max-w-full truncate font-display text-xl font-semibold tracking-tight sm:text-[1.7rem]">{value}</p>
         {trend && <Sparkline values={trend} />}
       </div>
       {(delta || hint) && (

@@ -7,32 +7,30 @@ import { Leaderboard } from "@/components/game/leaderboard";
 import { StatusBadge } from "@/components/game/status-badge";
 import { PageHeader, SectionTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
-import { ADMIN_CONTESTS, contestResult, leaderboard } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
+import { getPublicPreview } from "@/lib/preview";
 
 type Params = Promise<{ id: string }>;
 
-export function generateStaticParams() {
-  return ADMIN_CONTESTS.map((c) => ({ id: c.id }));
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
-  const c = ADMIN_CONTESTS.find((x) => x.id === id);
+  const { world } = await getPublicPreview();
+  const c = world.adminContests.find((x) => x.id === id);
   return { title: c ? `${c.room} · GW${c.event}` : "Contest" };
 }
 
 export default async function AdminContestPage({ params }: { params: Params }) {
   const { id } = await params;
-  const contest = ADMIN_CONTESTS.find((x) => x.id === id);
+  const { world } = await getPublicPreview();
+  const contest = world.adminContests.find((x) => x.id === id);
   if (!contest) notFound();
   const label = `${contest.room} · GW${contest.event}`;
   const perWinner = contest.winners ? Math.floor(contest.prizePoolKobo / contest.winners) : 0;
   const platformKobo = contest.status === "cancelled" ? 0 : contest.poolKobo - perWinner * contest.winners;
 
   // Settled and live contests show their table; open ones list the latest entries.
-  const result = contest.status === "open" ? null : contestResult(contest.slug, contest.event, 20);
-  const recent = contest.status === "open" ? leaderboard(contest.slug, contest.event, contest.entrants, null, null, 12).rows : [];
+  const result = contest.status === "open" ? null : world.contestResult(contest.slug, contest.event, 20);
+  const recent = contest.status === "open" ? world.leaderboard(contest.slug, contest.event, contest.entrants, null, null, 12).rows : [];
 
   return (
     <div className="space-y-8">

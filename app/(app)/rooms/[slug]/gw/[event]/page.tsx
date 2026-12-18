@@ -8,16 +8,13 @@ import { ROOM_THEME } from "@/components/game/room-theme";
 import { StatusBadge } from "@/components/game/status-badge";
 import { StatTile } from "@/components/stat-tile";
 import { buttonVariants } from "@/components/ui/button";
-import { contestResult, GW, type LeaderRow, roomBySlug, ROOMS } from "@/lib/demo/data";
+import { type LeaderRow, roomBySlug } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
+import { getPreview } from "@/lib/preview";
 import type { RoomSlug } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 
 type Params = Promise<{ slug: string; event: string }>;
-
-export function generateStaticParams() {
-  return ROOMS.flatMap((r) => [10, 11, 12, 13, 14, 15].map((e) => ({ slug: r.slug, event: String(e) })));
-}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug, event } = await params;
@@ -53,8 +50,9 @@ export default async function ContestResultPage({ params }: { params: Params }) 
   const room = roomBySlug(slug);
   const event = Number(eventParam);
   if (!room || !Number.isInteger(event)) notFound();
-  if (event === GW.next.event) redirect(`/rooms/${slug}`);
-  const result = contestResult(slug as RoomSlug, event, 30);
+  const { world } = await getPreview();
+  if (event === world.next.event) redirect(`/rooms/${slug}`);
+  const result = world.contestResult(slug as RoomSlug, event, 30);
   if (!result) notFound();
 
   const [first, second, third] = result.board.rows;
@@ -84,7 +82,7 @@ export default async function ContestResultPage({ params }: { params: Params }) 
             back to its owner&apos;s wallet.
           </p>
           <Link href={`/rooms/${slug}`} className={cn(buttonVariants(), "mt-2 h-10 rounded-full px-5")}>
-            Join {GW.next.name}
+            Join {world.next.name}
           </Link>
         </div>
       ) : (

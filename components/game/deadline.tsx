@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GW } from "@/lib/demo/data";
 import { formatDeadline } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-function useNextDeadline() {
-  // Computed on the client only, so the countdown is never stale or mismatched after hydration.
+/** `deadline` is FPL's next deadline as an ISO string, or null when there isn't one (end of season). */
+function useNextDeadline(deadline: string | null) {
+  // The clock runs on the client only, so the countdown is never stale or mismatched after hydration.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  return now ? { now, deadline: GW.nextDeadline(now) } : null;
+  return now && deadline ? { now, deadline: new Date(deadline) } : null;
 }
 
 function parts(ms: number) {
@@ -24,8 +24,8 @@ function parts(ms: number) {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Big segmented countdown to the next gameweek deadline. */
-export function DeadlineCountdown({ className, onDark = false }: { className?: string; onDark?: boolean }) {
-  const t = useNextDeadline();
+export function DeadlineCountdown({ deadline, className, onDark = false }: { deadline: string | null; className?: string; onDark?: boolean }) {
+  const t = useNextDeadline(deadline);
   const p = t ? parts(t.deadline.getTime() - t.now.getTime()) : null;
   const units: [string, string][] = [
     ["days", p ? String(p.d) : "–"],
@@ -53,16 +53,19 @@ export function DeadlineCountdown({ className, onDark = false }: { className?: s
   );
 }
 
-/** Inline "Sat, 19 Dec, 12:00 pm WAT · in 5 days". */
-export function DeadlineText({ className, withRelative = true }: { className?: string; withRelative?: boolean }) {
-  const t = useNextDeadline();
-  if (!t) return <span className={className}>Saturday, 12:00 pm WAT</span>;
-  const p = parts(t.deadline.getTime() - t.now.getTime());
-  const rel = p.d > 0 ? `${p.d}d ${p.h}h` : `${p.h}h ${pad(p.m)}m`;
+/** Inline "Sat, 19 Dec, 12:00 pm WAT · 5d 3h left". */
+export function DeadlineText({ deadline, className, withRelative = true }: { deadline: string | null; className?: string; withRelative?: boolean }) {
+  const t = useNextDeadline(deadline);
+  // Before hydration, show the date without the ticking part (formatDeadline uses a fixed time zone).
+  if (!deadline) return <span className={className}>No upcoming deadline</span>;
+  if (!t) return <span className={className}>{formatDeadline(new Date(deadline))}</span>;
+  const ms = t.deadline.getTime() - t.now.getTime();
+  const p = parts(ms);
+  const rel = ms <= 0 ? "closed" : p.d > 0 ? `${p.d}d ${p.h}h left` : `${p.h}h ${pad(p.m)}m left`;
   return (
     <span className={className}>
       {formatDeadline(t.deadline)}
-      {withRelative && <span className="text-muted-foreground"> · {rel} left</span>}
+      {withRelative && <span className="text-muted-foreground"> · {rel}</span>}
     </span>
   );
 }

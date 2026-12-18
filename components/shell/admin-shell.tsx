@@ -8,12 +8,12 @@ import { LogoBadge, Wordmark } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ADMIN_KPIS } from "@/lib/demo/data";
+import { ADMIN_STATIC } from "@/lib/demo/data";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutGridIcon, exact: true },
-  { href: "/admin/withdrawals", label: "Withdrawals", icon: BanknoteIcon, badge: ADMIN_KPIS.pendingWithdrawals },
+  { href: "/admin/withdrawals", label: "Withdrawals", icon: BanknoteIcon, badge: ADMIN_STATIC.pendingWithdrawals },
   { href: "/admin/rooms", label: "Rooms", icon: DoorOpenIcon },
   { href: "/admin/contests", label: "Contests", icon: TrophyIcon },
   { href: "/admin/users", label: "Users", icon: UsersIcon },

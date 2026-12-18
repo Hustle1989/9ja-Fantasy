@@ -13,8 +13,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DEMO_USER } from "@/lib/demo/data";
+import { type TeamInfo, teamLine } from "@/lib/preview-types";
 
-export function UserMenu() {
+export function UserMenu({ team }: { team: TeamInfo }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -29,7 +30,7 @@ export function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-normal">
             <p className="font-semibold text-foreground">{DEMO_USER.name}</p>
-            <p className="text-xs text-muted-foreground">{DEMO_USER.teamName} · FPL {DEMO_USER.teamId}</p>
+            <p className="text-xs text-muted-foreground">{teamLine(team)}</p>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

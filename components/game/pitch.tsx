@@ -1,16 +1,16 @@
 import { Jersey } from "@/components/brand/jersey";
-import { CLUBS, playerById, type Position, type SquadPick } from "@/lib/demo/data";
+import { clubOf, type Position, type SquadSlot } from "@/lib/demo/data";
 import { cn } from "@/lib/utils";
 
 const ORDER: Position[] = ["GK", "DEF", "MID", "FWD"];
 
-function PitchPlayer({ pick, onBench = false }: { pick: SquadPick; onBench?: boolean }) {
-  const p = playerById(pick.playerId);
-  const pts = p.gwPts * (pick.captain ? 2 : 1);
+function PitchPlayer({ pick, onBench = false }: { pick: SquadSlot; onBench?: boolean }) {
+  const p = pick.player;
+  const pts = pick.points;
   return (
     <div className="flex w-[4.25rem] flex-col items-center sm:w-24">
       <div className="relative">
-        <Jersey kit={CLUBS[p.club].kit} className="size-12 sm:size-16" />
+        <Jersey kit={clubOf(p.club).kit} className="size-12 sm:size-16" />
         {(pick.captain || pick.vice) && (
           <span
             className={cn(
@@ -24,7 +24,9 @@ function PitchPlayer({ pick, onBench = false }: { pick: SquadPick; onBench?: boo
         )}
       </div>
       <div className="mt-1 w-full overflow-hidden rounded-md text-center shadow-sm">
-        <p className="truncate bg-white px-1 py-0.5 text-[11px] font-semibold text-[#0a100c] sm:text-xs">{p.last}</p>
+        <p className="truncate bg-white px-1 py-0.5 text-[11px] font-semibold text-[#0a100c] sm:text-xs" title={`${p.first} ${p.last}`}>
+          {p.web}
+        </p>
         <p className={cn("px-1 py-0.5 font-display text-[11px] font-bold sm:text-xs", onBench ? "bg-[#26332b] text-white/80" : "bg-[#0b2618] text-white")}>
           {pts} pts
         </p>
@@ -33,8 +35,8 @@ function PitchPlayer({ pick, onBench = false }: { pick: SquadPick; onBench?: boo
   );
 }
 
-/** The demo squad laid out on a pitch, starting XI by line, bench underneath. */
-export function Pitch({ squad, className }: { squad: SquadPick[]; className?: string }) {
+/** A squad laid out on a pitch, starting XI by line, bench underneath. */
+export function Pitch({ squad, className }: { squad: SquadSlot[]; className?: string }) {
   const starters = squad.filter((p) => !p.bench);
   const bench = squad.filter((p) => p.bench);
   return (
@@ -50,9 +52,9 @@ export function Pitch({ squad, className }: { squad: SquadPick[]; className?: st
           {ORDER.map((pos) => (
             <div key={pos} className="flex justify-center gap-1 sm:gap-4">
               {starters
-                .filter((s) => playerById(s.playerId).pos === pos)
+                .filter((s) => s.player.pos === pos)
                 .map((s) => (
-                  <PitchPlayer key={s.playerId} pick={s} />
+                  <PitchPlayer key={s.player.id} pick={s} />
                 ))}
             </div>
           ))}
@@ -62,7 +64,7 @@ export function Pitch({ squad, className }: { squad: SquadPick[]; className?: st
         <p className="mb-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase">Bench</p>
         <div className="flex justify-center gap-1 sm:gap-4">
           {bench.map((s) => (
-            <PitchPlayer key={s.playerId} pick={s} onBench />
+            <PitchPlayer key={s.player.id} pick={s} onBench />
           ))}
         </div>
       </div>

@@ -2,7 +2,7 @@ import { CheckIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { WaveBackdrop } from "@/components/brand/wave-backdrop";
 import { ROOM_THEME } from "@/components/game/room-theme";
-import { type DemoRoom, GW, prizeInfo } from "@/lib/demo/data";
+import { type DemoRoom, prizeInfo } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -23,13 +23,14 @@ export function LevelPips({ level, className }: { level: number; className?: str
 /** The room cover on its own: gradient, waves, fee. Used at the top of cards and room pages. */
 export function RoomCover({
   room,
-  event = GW.next.event,
+  event,
   className,
   size = "md",
   joined = false,
 }: {
   room: DemoRoom;
-  event?: number;
+  /** The gameweek this room is taking entries for. */
+  event: number;
   className?: string;
   size?: "md" | "lg";
   joined?: boolean;
@@ -67,7 +68,7 @@ export function RoomCover({
   );
 }
 
-export function RoomCard({ room, className }: { room: DemoRoom; className?: string }) {
+export function RoomCard({ room, event, className }: { room: DemoRoom; event: number; className?: string }) {
   const { prizePoolKobo, winners, perWinnerKobo } = prizeInfo(room.feeKobo, room.next.entrants);
   return (
     <Link
@@ -77,7 +78,7 @@ export function RoomCard({ room, className }: { room: DemoRoom; className?: stri
         className,
       )}
     >
-      <RoomCover room={room} joined={room.next.joined} />
+      <RoomCover room={room} event={event} joined={room.next.joined} />
       <div className="px-4 pt-3 pb-3.5">
         <p className="truncate font-display text-xl leading-tight">
           <span className="font-normal text-muted-foreground">The </span>

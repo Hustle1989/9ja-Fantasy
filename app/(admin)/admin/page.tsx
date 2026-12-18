@@ -5,56 +5,67 @@ import { RevenueChart } from "@/components/charts/revenue-chart";
 import { StatusBadge } from "@/components/game/status-badge";
 import { PageHeader, SectionTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
-import { ADMIN_CONTESTS, ADMIN_KPIS, GW, REVENUE_BY_GW, WITHDRAWALS } from "@/lib/demo/data";
+import { WITHDRAWALS } from "@/lib/demo/data";
 import { formatDateTime } from "@/lib/format";
 import { formatNaira, formatNairaCompact } from "@/lib/money";
+import { gameweekLabels, getPublicPreview } from "@/lib/preview";
 
 export const metadata: Metadata = { title: "Overview" };
 
-const revenueTrend = REVENUE_BY_GW.map((r) => r.revenueKobo);
-
-export default function AdminOverviewPage() {
+export default async function AdminOverviewPage() {
+  const { gw, world } = await getPublicPreview();
+  const labels = gameweekLabels(gw, world);
+  const kpis = world.adminKpis;
+  const revenue = world.revenueByGw;
+  const revenueTrend = revenue.map((r) => r.revenueKobo);
   const pending = WITHDRAWALS.filter((w) => w.status === "pending");
-  const live = ADMIN_CONTESTS.filter((c) => c.status === "live");
-  const open = ADMIN_CONTESTS.filter((c) => c.status === "open");
+  const current = world.adminContests.filter((c) => c.event === world.live.event);
+  const open = world.adminContests.filter((c) => c.status === "open");
+  const prev = `vs GW${world.live.event - 1}`;
+  const status =
+    labels.phase === "final"
+      ? `${world.live.name} is settled.`
+      : labels.phase === "provisional"
+        ? `${world.live.name} is finished; FPL is confirming scores.`
+        : `${world.live.name} is live.`;
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Overview" description={`${GW.live.name} is live. ${GW.next.name} entries are open.`} />
+      <PageHeader title="Overview" description={`${status} ${world.next.name} entries are open.`} />
 
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatTile
           label="Managers"
-          value={ADMIN_KPIS.managers.toLocaleString("en-NG")}
+          value={kpis.managers.toLocaleString("en-NG")}
           icon={<UsersIcon />}
-          delta={{ value: `+${ADMIN_KPIS.managersDelta}`, direction: "up" }}
+          delta={{ value: `+${kpis.managersDelta}`, direction: "up" }}
           deltaLabel="this week"
         />
         <StatTile
-          label={`Playing ${GW.live.name}`}
-          value={ADMIN_KPIS.activeThisGw.toLocaleString("en-NG")}
+          label={`Playing ${world.live.name}`}
+          value={kpis.activeThisGw.toLocaleString("en-NG")}
           icon={<ActivityIcon />}
-          delta={{ value: `${Math.abs(ADMIN_KPIS.activeDelta)}%`, direction: ADMIN_KPIS.activeDelta >= 0 ? "up" : "down" }}
-          deltaLabel="vs GW14"
+          delta={{ value: `${Math.abs(kpis.activeDelta)}%`, direction: kpis.activeDelta >= 0 ? "up" : "down" }}
+          deltaLabel={prev}
         />
         <StatTile
           label="Entry fees this gameweek"
-          value={formatNairaCompact(ADMIN_KPIS.poolsKobo)}
+          value={formatNairaCompact(kpis.poolsKobo)}
           icon={<TrophyIcon />}
-          delta={{ value: `${Math.abs(ADMIN_KPIS.poolsDelta)}%`, direction: ADMIN_KPIS.poolsDelta >= 0 ? "up" : "down" }}
-          deltaLabel="vs GW14"
+          delta={{ value: `${Math.abs(kpis.poolsDelta)}%`, direction: kpis.poolsDelta >= 0 ? "up" : "down" }}
+          deltaLabel={prev}
         />
         <StatTile
           label="Platform revenue, season"
-          value={formatNairaCompact(ADMIN_KPIS.revenueSeasonKobo)}
+          value={formatNairaCompact(kpis.revenueSeasonKobo)}
           icon={<BanknoteIcon />}
           trend={revenueTrend}
-          hint="GW1 to GW14"
+          hint={`GW1 to GW${revenue[revenue.length - 1].event}`}
         />
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <RevenueChart data={REVENUE_BY_GW} />
+        <RevenueChart data={revenue} />
 
         <section>
           <SectionTitle
@@ -69,7 +80,7 @@ export default function AdminOverviewPage() {
           <div className="rounded-2xl bg-card ring-1 ring-foreground/8">
             <div className="flex items-baseline justify-between border-b px-4 py-3">
               <p className="text-sm text-muted-foreground">{pending.length} pending</p>
-              <p className="font-display font-semibold">{formatNaira(ADMIN_KPIS.pendingWithdrawalsKobo)}</p>
+              <p className="font-display font-semibold">{formatNaira(kpis.pendingWithdrawalsKobo)}</p>
             </div>
             <ul className="divide-y">
               {pending.slice(0, 5).map((w) => (
@@ -97,10 +108,10 @@ export default function AdminOverviewPage() {
             </Link>
           }
         >
-          Contests in play
+          Current contests
         </SectionTitle>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {[...live, ...open].slice(0, 10).map((c) => (
+          {[...current, ...open].slice(0, 10).map((c) => (
             <Link key={c.id} href={`/admin/contests/${c.id}`} className="rounded-2xl bg-card p-4 ring-1 ring-foreground/8 transition hover:ring-primary/40">
               <p className="truncate font-semibold">
                 {c.room} · GW{c.event}

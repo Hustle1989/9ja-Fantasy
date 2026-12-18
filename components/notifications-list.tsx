@@ -4,7 +4,7 @@ import { BellIcon, CheckCheckIcon, ClockIcon, type LucideIcon, RotateCcwIcon, Tr
 import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { type Notice, NOTIFICATIONS } from "@/lib/demo/data";
+import type { Notice } from "@/lib/demo/data";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +16,8 @@ const KIND: Record<Notice["kind"], { icon: LucideIcon; className: string }> = {
   system: { icon: BellIcon, className: "bg-muted text-muted-foreground" },
 };
 
-export function NotificationsList() {
-  const [items, setItems] = useState(NOTIFICATIONS);
+export function NotificationsList({ notices }: { notices: Notice[] }) {
+  const [items, setItems] = useState(notices);
   const unread = items.filter((n) => n.unread).length;
   return (
     <div className="mx-auto max-w-3xl space-y-6">

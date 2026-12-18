@@ -16,12 +16,28 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { DEMO_USER, GW } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
 
-export function JoinPanel({ roomName, feeKobo, joined: initiallyJoined }: { roomName: string; feeKobo: number; joined: boolean }) {
+export function JoinPanel({
+  roomName,
+  feeKobo,
+  joined: initiallyJoined,
+  eventName,
+  deadline,
+  teamName,
+  balanceKobo,
+}: {
+  roomName: string;
+  feeKobo: number;
+  joined: boolean;
+  /** The gameweek taking entries, e.g. "Gameweek 16". */
+  eventName: string;
+  deadline: string | null;
+  teamName: string;
+  balanceKobo: number;
+}) {
   const [joined, setJoined] = useState(initiallyJoined);
-  const [balance, setBalance] = useState(DEMO_USER.balanceKobo);
+  const [balance, setBalance] = useState(balanceKobo);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const enough = balance >= feeKobo;
@@ -33,7 +49,7 @@ export function JoinPanel({ roomName, feeKobo, joined: initiallyJoined }: { room
       setOpen(false);
       setJoined(true);
       setBalance((b) => b - feeKobo);
-      toast.success(`You're in ${roomName} for ${GW.next.name}`, {
+      toast.success(`You're in ${roomName} for ${eventName}`, {
         description: `${formatNaira(feeKobo)} was taken from your wallet (preview, nothing was charged).`,
       });
     }, 700);
@@ -50,24 +66,24 @@ export function JoinPanel({ roomName, feeKobo, joined: initiallyJoined }: { room
             <div>
               <p className="font-display text-lg font-bold">You&apos;re in</p>
               <p className="text-sm text-muted-foreground">
-                {roomName} · {GW.next.name}
+                {roomName} · {eventName}
               </p>
             </div>
           </div>
           <div className="rounded-2xl bg-muted/60 p-4 text-sm">
             <p>
-              Playing with <span className="font-semibold">{DEMO_USER.teamName}</span>. Whatever team you have on FPL at the
+              Playing with <span className="font-semibold">{teamName}</span>. Whatever team you have on FPL at the
               deadline is the one that counts.
             </p>
           </div>
           <p className="text-sm text-muted-foreground">
-            Deadline: <DeadlineText className="font-medium text-foreground" />
+            Deadline: <DeadlineText deadline={deadline} className="font-medium text-foreground" />
           </p>
         </div>
       ) : (
         <div className="space-y-5">
           <div>
-            <p className="text-sm text-muted-foreground">Join {GW.next.name}</p>
+            <p className="text-sm text-muted-foreground">Join {eventName}</p>
             <p className="font-display text-4xl font-black tracking-tight">{formatNaira(feeKobo)}</p>
           </div>
           <dl className="space-y-2 text-sm">
@@ -100,14 +116,14 @@ export function JoinPanel({ roomName, feeKobo, joined: initiallyJoined }: { room
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">
-              Join {roomName} for {GW.next.name}?
+              Join {roomName} for {eventName}?
             </DialogTitle>
             <DialogDescription>The entry fee comes out of your wallet now.</DialogDescription>
           </DialogHeader>
           <dl className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
             {[
               ["Entry fee", formatNaira(feeKobo)],
-              ["FPL team", DEMO_USER.teamName],
+              ["FPL team", teamName],
               ["Wallet after", formatNaira(balance - feeKobo)],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between">

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ADMIN_KPIS, ADMIN_USERS } from "@/lib/demo/data";
+import { ADMIN_STATIC, ADMIN_USERS } from "@/lib/demo/data";
 import { formatDate } from "@/lib/format";
 import { formatNaira } from "@/lib/money";
 
@@ -29,7 +29,7 @@ export function UsersTable() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Users" description={`${ADMIN_KPIS.managers.toLocaleString("en-NG")} managers. Showing the most recent.`} />
+      <PageHeader title="Users" description={`${ADMIN_STATIC.managers.toLocaleString("en-NG")} managers. Showing the most recent.`} />
       <div className="relative max-w-sm">
         <SearchIcon className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input

@@ -3,9 +3,12 @@
 import { z } from "zod";
 import { bootstrapSchema, entrySchema, liveSchema, picksSchema } from "./schemas";
 
-const BASE = "https://fantasy.premierleague.com/api";
-const TIMEOUT_MS = 15_000;
-const RETRIES = 2;
+// FPL_API_BASE points at a stand-in server, e.g. to test what happens when FPL is down.
+const BASE = process.env.FPL_API_BASE ?? "https://fantasy.premierleague.com/api";
+
+/** Background jobs can afford to wait; a page render should give up quickly and show fallback data. */
+export type FplRequestOptions = { timeoutMs?: number; retries?: number };
+const JOB_DEFAULTS = { timeoutMs: 15_000, retries: 2 } satisfies FplRequestOptions;
 
 export class FplNotFoundError extends Error {
   constructor(path: string) {
@@ -26,14 +29,15 @@ export class FplUnavailableError extends Error {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+export async function getJson<T>(path: string, schema: z.ZodType<T>, options: FplRequestOptions = {}): Promise<T> {
+  const { timeoutMs, retries } = { ...JOB_DEFAULTS, ...options };
   let lastError: unknown;
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0) await sleep(500 * 2 ** attempt);
     try {
       const res = await fetch(`${BASE}${path}`, {
         headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 9jaFantasy/1.0)" },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
       if (res.status === 404) throw new FplNotFoundError(path);

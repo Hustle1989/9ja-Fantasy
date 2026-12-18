@@ -8,12 +8,9 @@ import { Leaderboard } from "@/components/game/leaderboard";
 import { RoomCover } from "@/components/game/room-card";
 import { StatusBadge } from "@/components/game/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GW, leaderboard, pastResults, prizeInfo, roomBySlug, ROOMS } from "@/lib/demo/data";
+import { prizeInfo, roomBySlug } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
-
-export function generateStaticParams() {
-  return ROOMS.map((r) => ({ slug: r.slug }));
-}
+import { gameweekLabels, getPreview } from "@/lib/preview";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const room = roomBySlug((await params).slug);
@@ -21,13 +18,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function RoomPage({ params }: { params: Promise<{ slug: string }> }) {
-  const room = roomBySlug((await params).slug);
+  const { gw, viewer, world } = await getPreview();
+  const room = world.room((await params).slug);
   if (!room) notFound();
+  const labels = gameweekLabels(gw, world);
 
   const next = prizeInfo(room.feeKobo, room.next.entrants);
   const live = prizeInfo(room.feeKobo, room.live.entrants);
-  const board = leaderboard(room.slug, GW.live.event, room.live.entrants, room.live.myRank, room.live.myPoints, 15);
-  const past = pastResults(room.slug);
+  const board = world.leaderboard(room.slug, world.live.event, room.live.entrants, room.live.myRank, room.live.myPoints, 15);
+  const past = world.pastResults(room.slug);
 
   return (
     <div className="space-y-8">
@@ -37,7 +36,7 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
 
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="overflow-hidden rounded-3xl bg-card ring-1 ring-foreground/8">
-          <RoomCover room={room} size="lg" joined={room.next.joined} />
+          <RoomCover room={room} event={world.next.event} size="lg" joined={room.next.joined} />
           <div className="space-y-5 p-5 sm:p-6">
             <div>
               <h1 className="font-display text-3xl tracking-tight">
@@ -69,16 +68,24 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
           </div>
           <div className="bg-highlight flex flex-wrap items-center justify-between gap-2 px-5 py-3 sm:px-6">
             <span className="text-sm font-medium">Entries close</span>
-            <DeadlineText withRelative={false} className="font-display font-bold" />
+            <DeadlineText deadline={labels.nextDeadline} withRelative={false} className="font-display font-bold" />
           </div>
         </div>
-        <JoinPanel roomName={room.name} feeKobo={room.feeKobo} joined={room.next.joined} />
+        <JoinPanel
+          roomName={room.name}
+          feeKobo={room.feeKobo}
+          joined={room.next.joined}
+          eventName={world.next.name}
+          deadline={labels.nextDeadline}
+          teamName={viewer.teamName}
+          balanceKobo={world.stats.balanceKobo}
+        />
       </section>
 
       <Tabs defaultValue="live" className="gap-4">
         <TabsList className="h-10! rounded-xl">
           <TabsTrigger value="live" className="rounded-lg px-3">
-            {GW.live.name}
+            {world.live.name}
           </TabsTrigger>
           <TabsTrigger value="past" className="rounded-lg px-3">
             Past results
@@ -94,10 +101,10 @@ export default async function RoomPage({ params }: { params: Promise<{ slug: str
               {room.live.entrants.toLocaleString("en-NG")} managers · {formatNaira(live.prizePoolKobo)} pool · top {live.winners} paid{" "}
               {formatNaira(live.perWinnerKobo)} each
             </p>
-            <StatusBadge status="live" label="Live estimate" />
+            <StatusBadge status={labels.roomStatus} label={labels.roomStatusLabel} />
           </div>
-          <Leaderboard rows={board.rows} me={board.me} winners={live.winners} live />
-          <Link href={`/rooms/${room.slug}/gw/${GW.live.event}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+          <Leaderboard rows={board.rows} me={board.me} winners={live.winners} live={!world.live.final} />
+          <Link href={`/rooms/${room.slug}/gw/${world.live.event}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             Full table <ChevronRightIcon className="size-4" />
           </Link>
         </TabsContent>

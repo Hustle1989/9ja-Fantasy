@@ -72,6 +72,61 @@ export const liveSchema = z.object({
   ),
 });
 
+// ---------- Extra fields the read-only screens show (gameweek state, player stats, a manager's team) ----------
+// Kept apart from the schemas above so the sync jobs only depend on what they store.
+
+export const bootstrapViewSchema = z.object({
+  events: z
+    .array(
+      eventSchema.extend({
+        average_entry_score: int,
+        highest_score: int.nullable(),
+      }),
+    )
+    .min(1),
+  teams: z.array(clubSchema),
+  elements: z.array(
+    playerSchema.extend({
+      now_cost: int,
+      total_points: int,
+      selected_by_percent: z.string(),
+      status: z.string(),
+    }),
+  ),
+  total_players: int,
+});
+
+export const fixturesSchema = z.array(
+  z.object({
+    id: int,
+    event: int.nullable(),
+    kickoff_time: z.string().nullable(),
+    started: z.boolean().nullable(),
+    finished: z.boolean(),
+    finished_provisional: z.boolean(),
+  }),
+);
+
+export const entryViewSchema = entrySchema.extend({
+  summary_overall_points: int.nullable(),
+  summary_overall_rank: int.nullable(),
+  last_deadline_value: int.nullable(),
+  last_deadline_bank: int.nullable(),
+});
+
+export const picksViewSchema = picksSchema.extend({
+  entry_history: picksSchema.shape.entry_history.extend({
+    value: int,
+    bank: int,
+    overall_rank: int.nullable(),
+  }),
+  picks: z.array(picksSchema.shape.picks.element.extend({ is_vice_captain: z.boolean() })),
+});
+
+export type FplBootstrapView = z.infer<typeof bootstrapViewSchema>;
+export type FplEntryView = z.infer<typeof entryViewSchema>;
+export type FplPicksView = z.infer<typeof picksViewSchema>;
+
 export type FplEvent = z.infer<typeof eventSchema>;
 export type FplBootstrap = z.infer<typeof bootstrapSchema>;
 export type FplEntry = z.infer<typeof entrySchema>;

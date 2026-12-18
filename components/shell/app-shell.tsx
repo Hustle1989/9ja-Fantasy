@@ -18,8 +18,8 @@ import { WaveBackdrop } from "@/components/brand/wave-backdrop";
 import { DeadlineText } from "@/components/game/deadline";
 import { UserMenu } from "@/components/shell/user-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { DEMO_USER, GW, NOTIFICATIONS } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
+import type { ShellInfo } from "@/lib/preview-types";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -30,14 +30,13 @@ const NAV = [
   { href: "/profile", label: "Profile", short: "Profile", icon: UserIcon },
 ];
 
-const unread = NOTIFICATIONS.filter((n) => n.unread).length;
-
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, shell }: { children: ReactNode; shell: ShellInfo }) {
   const pathname = usePathname();
+  const { unread } = shell;
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_1fr]">
       {/* Desktop sidebar */}
@@ -81,8 +80,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto space-y-3 p-3">
           <div className="bg-brand relative isolate overflow-hidden rounded-2xl p-4 text-white">
             <WaveBackdrop seed={4} opacity={0.15} />
-            <p className="text-xs font-medium tracking-wider text-white/70 uppercase">{GW.next.name} deadline</p>
-            <DeadlineText withRelative={false} className="mt-1 block font-display text-sm font-semibold" />
+            <p className="text-xs font-medium tracking-wider text-white/70 uppercase">{shell.nextName} deadline</p>
+            <DeadlineText deadline={shell.nextDeadline} withRelative={false} className="mt-1 block font-display text-sm font-semibold" />
             <Link
               href="/rooms"
               className="mt-3 inline-flex h-8 items-center gap-1 rounded-full bg-orange px-3 text-xs font-bold text-orange-foreground hover:bg-orange/90"
@@ -106,19 +105,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LogoBadge size={34} />
             </Link>
             <div className="hidden items-center gap-2 lg:flex">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange/15 px-2.5 py-1 text-xs font-semibold text-orange-text">
-                <span className="size-1.5 animate-pulse rounded-full bg-orange" />
-                {GW.live.name} live
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+                  shell.phase === "live" ? "bg-orange/15 text-orange-text" : "bg-primary/10 text-primary",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", shell.phase === "live" ? "animate-pulse bg-orange" : "bg-primary")} />
+                {shell.chip}
               </span>
-              <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Design preview · sample data</span>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                {shell.source === "fpl" ? "Preview · live FPL data, sample rooms" : "Preview · FPL unreachable, sample data"}
+              </span>
             </div>
             <div className="ml-auto flex items-center gap-1">
               <Link
                 href="/wallet"
                 className="mr-1 inline-flex h-9 items-center gap-1.5 rounded-full bg-ink pr-1 pl-3 text-sm font-semibold text-ink-foreground"
-                aria-label={`Wallet balance ${formatNaira(DEMO_USER.balanceKobo)}. Top up`}
+                aria-label={`Wallet balance ${formatNaira(shell.balanceKobo)}. Top up`}
               >
-                {formatNaira(DEMO_USER.balanceKobo)}
+                {formatNaira(shell.balanceKobo)}
                 <span className="flex size-7 items-center justify-center rounded-full bg-orange text-orange-foreground">
                   <PlusIcon className="size-4" />
                 </span>
@@ -132,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {unread > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-orange ring-2 ring-background" />}
               </Link>
               <ThemeToggle className="hidden rounded-full sm:inline-flex" />
-              <UserMenu />
+              <UserMenu team={shell.team} />
             </div>
           </div>
         </header>

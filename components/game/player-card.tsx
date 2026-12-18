@@ -1,6 +1,6 @@
 import { Jersey } from "@/components/brand/jersey";
 import { WaveBackdrop } from "@/components/brand/wave-backdrop";
-import { CLUBS, POSITION_NAME, type Player } from "@/lib/demo/data";
+import { clubOf, POSITION_NAME, type Player } from "@/lib/demo/data";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,7 +24,7 @@ export function PlayerCard({
   className?: string;
   index?: number;
 }) {
-  const club = CLUBS[player.club];
+  const club = clubOf(player.club);
   return (
     <article className={cn("overflow-hidden rounded-2xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/8", className)}>
       <div className="bg-brand relative isolate flex h-40 items-end justify-center overflow-hidden">

@@ -8,14 +8,14 @@ import { StatusBadge } from "@/components/game/status-badge";
 import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ADMIN_CONTESTS } from "@/lib/demo/data";
+import type { AdminContest } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
 
 const FILTERS = ["all", "open", "live", "settled", "cancelled"] as const;
 
-export function ContestsTable() {
+export function ContestsTable({ contests }: { contests: AdminContest[] }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
-  const rows = filter === "all" ? ADMIN_CONTESTS : ADMIN_CONTESTS.filter((c) => c.status === filter);
+  const rows = filter === "all" ? contests : contests.filter((c) => c.status === filter);
   return (
     <div className="space-y-6">
       <PageHeader title="Contests" description="One contest per room per gameweek." />

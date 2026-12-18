@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TxnRow } from "@/components/wallet/txn-row";
-import { DEMO_USER, TRANSACTIONS, type Txn } from "@/lib/demo/data";
+import { DEMO_USER, type Txn } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -41,9 +41,9 @@ function sum(txns: Txn[], type: Txn["type"]) {
   return Math.abs(txns.filter((t) => t.type === type).reduce((s, t) => s + t.amountKobo, 0));
 }
 
-export function WalletView() {
-  const [balance, setBalance] = useState(DEMO_USER.balanceKobo);
-  const [txns, setTxns] = useState(TRANSACTIONS);
+export function WalletView({ balanceKobo, transactions }: { balanceKobo: number; transactions: Txn[] }) {
+  const [balance, setBalance] = useState(balanceKobo);
+  const [txns, setTxns] = useState(transactions);
   const [dialog, setDialog] = useState<"topup" | "withdraw" | null>(null);
   const [amount, setAmount] = useState("5000");
   const [pending, setPending] = useState(false);

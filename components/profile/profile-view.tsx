@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DEMO_USER } from "@/lib/demo/data";
 import { formatNaira } from "@/lib/money";
+import { type TeamInfo, teamLine } from "@/lib/preview-types";
 
 const PREFS = [
   { id: "results", label: "Results and prizes", hint: "When a room you're in settles", on: true },
@@ -38,7 +39,13 @@ function Field({ id, label, defaultValue, type = "text", verified, disabled }: {
   );
 }
 
-export function ProfileView() {
+export function ProfileView({
+  team,
+  stats,
+}: {
+  team: TeamInfo;
+  stats: { entries: number; wins: number; winningsKobo: number; balanceKobo: number };
+}) {
   const [saving, setSaving] = useState(false);
   function save(e: FormEvent) {
     e.preventDefault();
@@ -72,14 +79,14 @@ export function ProfileView() {
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-extrabold tracking-tight">{DEMO_USER.name}</h1>
             <p className="text-sm text-muted-foreground">
-              {DEMO_USER.teamName} · playing since {DEMO_USER.joined}
+              {team.name} · playing since {DEMO_USER.joined}
             </p>
           </div>
           <dl className="flex gap-6 text-sm">
             {[
-              ["Entries", DEMO_USER.entries],
-              ["Wins", DEMO_USER.wins],
-              ["Winnings", formatNaira(DEMO_USER.winningsKobo)],
+              ["Entries", stats.entries],
+              ["Wins", stats.wins],
+              ["Winnings", formatNaira(stats.winningsKobo)],
             ].map(([k, v]) => (
               <div key={k as string}>
                 <dt className="text-muted-foreground">{k}</dt>
@@ -138,11 +145,13 @@ export function ProfileView() {
                   <ShirtIcon className="size-5" />
                 </span>
                 <div className="flex-1">
-                  <p className="font-medium">{DEMO_USER.teamName}</p>
-                  <p className="text-sm text-muted-foreground">FPL team {DEMO_USER.teamId}</p>
+                  <p className="font-medium">{team.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {team.linked ? `FPL team ${team.id}${team.verified ? "" : " · not verified"}` : teamLine(team)}
+                  </p>
                 </div>
-                <Link href="/my-team" className="text-sm font-semibold text-primary hover:underline">
-                  View
+                <Link href={team.linked ? "/my-team" : "/onboarding/fpl"} className="text-sm font-semibold text-primary hover:underline">
+                  {team.linked ? "View" : "Link"}
                 </Link>
               </li>
               <li className="flex items-center gap-3 px-4 py-3.5">
@@ -181,7 +190,7 @@ export function ProfileView() {
                   <Trash2Icon /> Delete account
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Your balance is {formatNaira(DEMO_USER.balanceKobo)}. Withdraw it first.</TooltipContent>
+              <TooltipContent>Your balance is {formatNaira(stats.balanceKobo)}. Withdraw it first.</TooltipContent>
             </Tooltip>
           </section>
         </div>

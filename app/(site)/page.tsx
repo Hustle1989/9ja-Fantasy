@@ -5,8 +5,10 @@ import { DeadlineCountdown } from "@/components/game/deadline";
 import { PlayerCard } from "@/components/game/player-card";
 import { RoomCard } from "@/components/game/room-card";
 import { buttonVariants } from "@/components/ui/button";
-import { ADMIN_KPIS, GW, playerById, prizeInfo, ROOMS, TOP_PERFORMERS } from "@/lib/demo/data";
+import { ADMIN_STATIC, prizeInfo, SAMPLE_TOP_PERFORMERS } from "@/lib/demo/data";
+import { getTopPerformers } from "@/lib/fpl/view";
 import { formatNaira, formatNairaCompact } from "@/lib/money";
+import { gameweekLabels, getPublicPreview } from "@/lib/preview";
 import { cn } from "@/lib/utils";
 
 const TICKER = [
@@ -61,9 +63,19 @@ const FAQ = [
   },
 ];
 
-export default function HomePage() {
-  const featured = ["rookie", "pro", "legend"].map((s) => ROOMS.find((r) => r.slug === s)!);
-  const totalPool = ROOMS.reduce((sum, r) => sum + prizeInfo(r.feeKobo, r.next.entrants).prizePoolKobo, 0);
+// The gameweek, deadline and top performers come from FPL; re-render at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const { gw, world } = await getPublicPreview();
+  const labels = gameweekLabels(gw, world);
+  const top = await getTopPerformers(gw);
+  const rooms = world.rooms;
+  const featured = ["rookie", "pro", "legend"].map((s) => rooms.find((r) => r.slug === s)!);
+  const totalPool = rooms.reduce((sum, r) => sum + prizeInfo(r.feeKobo, r.next.entrants).prizePoolKobo, 0);
+  const performers = top?.players ?? SAMPLE_TOP_PERFORMERS;
+  const performersName = top?.name ?? world.live.name;
+  const performersLive = top ? top.phase === "live" : true;
 
   return (
     <>
@@ -75,7 +87,7 @@ export default function HomePage() {
           <div className="space-y-7">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium ring-1 ring-white/15">
               <span className="size-2 animate-pulse rounded-full bg-[#34b874]" />
-              {GW.next.name} · entries open
+              {world.next.name} · entries open
             </span>
             <h1 className="font-display text-[2.75rem] leading-[1.02] font-black tracking-tight sm:text-6xl">
               Your FPL team.
@@ -106,8 +118,8 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="space-y-2">
-              <p className="text-sm text-white/60">{GW.next.name} closes in</p>
-              <DeadlineCountdown onDark />
+              <p className="text-sm text-white/60">{world.next.name} closes in</p>
+              <DeadlineCountdown deadline={labels.nextDeadline} onDark />
             </div>
           </div>
 
@@ -123,12 +135,12 @@ export default function HomePage() {
                   i === 2 && "right-0 z-0 rotate-6",
                 )}
               >
-                <RoomCard room={room} className="shadow-2xl shadow-black/40 ring-white/10" />
+                <RoomCard room={room} event={world.next.event} className="shadow-2xl shadow-black/40 ring-white/10" />
               </div>
             ))}
           </div>
           <div className="sm:hidden">
-            <RoomCard room={featured[1]} className="shadow-2xl shadow-black/40" />
+            <RoomCard room={featured[1]} event={world.next.event} className="shadow-2xl shadow-black/40" />
           </div>
         </div>
 
@@ -136,7 +148,7 @@ export default function HomePage() {
         <div className="relative border-t border-white/10 bg-black/20">
           <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-6 sm:grid-cols-4">
             {[
-              ["Managers", ADMIN_KPIS.managers.toLocaleString("en-NG")],
+              ["Managers", ADMIN_STATIC.managers.toLocaleString("en-NG")],
               ["Prize pools this gameweek", formatNairaCompact(totalPool)],
               ["Rooms", "5"],
               ["Lowest entry", "₦500"],
@@ -176,8 +188,8 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ROOMS.map((r) => (
-            <RoomCard key={r.slug} room={r} />
+          {rooms.map((r) => (
+            <RoomCard key={r.slug} room={r} event={world.next.event} />
           ))}
         </div>
       </section>
@@ -213,22 +225,18 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
-            <p className="font-semibold text-orange-text">{GW.live.name}</p>
-            <h2 className="font-display text-4xl font-black tracking-tight">Top performers so far</h2>
+            <p className="font-semibold text-orange-text">{performersName}</p>
+            <h2 className="font-display text-4xl font-black tracking-tight">{performersLive ? "Top performers so far" : "Top performers"}</h2>
             <p className="max-w-xl text-muted-foreground">
-              The players carrying 9ja Fantasy managers this week, and how many of them were captained.
+              {top
+                ? `The highest scorers in ${top.name}, straight from Fantasy Premier League, and how many FPL managers picked them.`
+                : "FPL isn't answering right now, so these are sample players."}
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {TOP_PERFORMERS.map((t, i) => (
-            <PlayerCard
-              key={t.playerId}
-              player={playerById(t.playerId)}
-              index={i}
-              highlightLabel="Captained by"
-              highlightValue={`${t.captainedBy}%`}
-            />
+          {performers.map((player, i) => (
+            <PlayerCard key={player.id} player={player} index={i} highlightLabel="Selected by" highlightValue={`${player.ownedBy.toFixed(1)}%`} />
           ))}
         </div>
       </section>
@@ -318,7 +326,7 @@ export default function HomePage() {
         <div className="relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 md:flex-row md:items-center">
           <div>
             <h2 className="font-display text-3xl font-black tracking-tight sm:text-4xl">
-              {GW.next.name} is <span className="text-[#ff9558]">waiting</span>.
+              {world.next.name} is <span className="text-[#ff9558]">waiting</span>.
             </h2>
             <p className="mt-2 text-white/70">Create your account and link your FPL team in under two minutes.</p>
           </div>
