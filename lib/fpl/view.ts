@@ -220,11 +220,19 @@ export type ManagerTeam = {
 
 export type ManagerLookup =
   | { ok: true; team: ManagerTeam }
-  | { ok: false; reason: "not-found" | "no-picks" | "unavailable"; teamName?: string };
+  | {
+      ok: false;
+      reason: "not-found" | "no-picks" | "unavailable";
+      /** What FPL did tell us about the team, if it answered at all. */
+      teamName?: string;
+      managerName?: string;
+      /** The team's first gameweek, when that is still to come. */
+      firstEvent?: number;
+    };
 
 const loadEntry = unstable_cache(
   async (teamId: number) => getJson(`/entry/${teamId}/`, entryViewSchema, PAGE),
-  ["fpl-entry-v1"],
+  ["fpl-entry-v2"],
   { revalidate: 300, tags: ["fpl"] },
 );
 
@@ -243,18 +251,23 @@ export async function fetchEntryUncached(teamId: number) {
 export async function getManagerTeam(teamId: number, gw: GameweekState): Promise<ManagerLookup> {
   if (gw.source !== "fpl" || !gw.current) return { ok: false, reason: "unavailable" };
   const event = gw.current.event;
+  let known: { teamName: string; managerName: string } | undefined;
   try {
     const [entry, snap] = await Promise.all([loadEntry(teamId), getSnapshot()]);
+    known = { teamName: entry.name, managerName: `${entry.player_first_name} ${entry.player_last_name}`.trim() };
     let picks;
     try {
       picks = await loadPicks(teamId, event);
     } catch (err) {
-      // FPL has no picks for a team created after this gameweek's deadline.
-      if (err instanceof Error && err.name === "FplNotFoundError") return { ok: false, reason: "no-picks", teamName: entry.name };
+      // A team made after this gameweek's deadline. FPL keeps its players private until its first deadline passes.
+      if (err instanceof Error && err.name === "FplNotFoundError") {
+        const started = entry.started_event ?? 0;
+        return { ok: false, reason: "no-picks", ...known, firstEvent: started > event ? started : undefined };
+      }
       throw err;
     }
     const live = await loadLive(event);
-    if (!snap) return { ok: false, reason: "unavailable", teamName: entry.name };
+    if (!snap) return { ok: false, reason: "unavailable", ...known };
 
     const byId = new Map(snap.players.map((p) => [p.id, p]));
     const squad: SquadSlot[] = picks.picks
@@ -279,8 +292,7 @@ export async function getManagerTeam(teamId: number, gw: GameweekState): Promise
       ok: true,
       team: {
         teamId,
-        teamName: entry.name,
-        managerName: `${entry.player_first_name} ${entry.player_last_name}`.trim(),
+        ...known,
         overallRank: entry.summary_overall_rank ?? h.overall_rank,
         overallPoints: entry.summary_overall_points,
         event,
@@ -296,6 +308,6 @@ export async function getManagerTeam(teamId: number, gw: GameweekState): Promise
     if (err instanceof Error && err.name === "FplNotFoundError") return { ok: false, reason: "not-found" };
     Sentry.captureException(err, { tags: { fpl: "manager" }, level: "warning" });
     console.warn("[fpl] team unavailable:", err instanceof Error ? err.message : err);
-    return { ok: false, reason: "unavailable" };
+    return { ok: false, reason: "unavailable", ...known };
   }
 }

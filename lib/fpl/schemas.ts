@@ -108,6 +108,8 @@ export const fixturesSchema = z.array(
 );
 
 export const entryViewSchema = entrySchema.extend({
+  /** The team's first gameweek. Later than the current one for a team made after its deadline. */
+  started_event: int.nullish(),
   summary_overall_points: int.nullable(),
   summary_overall_rank: int.nullable(),
   last_deadline_value: int.nullable(),

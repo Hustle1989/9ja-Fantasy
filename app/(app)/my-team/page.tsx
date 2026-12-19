@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Jersey } from "@/components/brand/jersey";
 import { Pitch } from "@/components/game/pitch";
 import { StatusBadge } from "@/components/game/status-badge";
+import { TeamPanel } from "@/components/game/team-status";
 import { PageHeader, SectionTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,12 +22,6 @@ const CHIPS: Record<string, string> = {
   manager: "Assistant Manager",
 };
 
-const PROBLEM: Record<string, string> = {
-  "not-found": "FPL can't find this team any more. Link it again from the button above.",
-  "no-picks": "This team has no picks for the current gameweek on FPL yet. Below is the sample squad until it does.",
-  unavailable: "FPL isn't answering right now. Below is the sample squad; your real one will be back when FPL is.",
-};
-
 export default async function MyTeamPage() {
   const { gw, viewer, world } = await getPreview();
   const labels = gameweekLabels(gw, world);
@@ -38,37 +33,38 @@ export default async function MyTeamPage() {
   const playing = world.entries.filter((e) => e.event === world.live.event && e.status !== "open");
   const event = team?.event ?? world.live.event;
 
-  return (
-    <div className="space-y-8">
-      <PageHeader
-        eyebrow={
-          <span className="inline-flex items-center gap-1.5">
-            {viewer.linked ? (
-              viewer.verified ? (
-                <>
-                  <BadgeCheckIcon className="size-4" /> Verified FPL team
-                </>
-              ) : (
-                <>
-                  <CircleAlertIcon className="size-4" /> Linked FPL team, not verified
-                </>
-              )
+  const header = (
+    <PageHeader
+      eyebrow={
+        <span className="inline-flex items-center gap-1.5">
+          {viewer.linked ? (
+            viewer.verified ? (
+              <>
+                <BadgeCheckIcon className="size-4" /> Verified FPL team
+              </>
             ) : (
-              "Sample team"
-            )}
-          </span>
-        }
-        title={viewer.teamName}
-        description={
-          team
-            ? `FPL team ${team.teamId} · managed by ${team.managerName}`
-            : viewer.linked
-              ? `FPL team ${viewer.teamId}`
-              : `A made-up squad for ${DEMO_USER.name}. Link your own FPL team to see your real players and points.`
-        }
-        actions={
-          viewer.linked ? (
-            <>
+              <>
+                <CircleAlertIcon className="size-4" /> Linked FPL team, not verified
+              </>
+            )
+          ) : (
+            "Sample team"
+          )}
+        </span>
+      }
+      title={viewer.teamName}
+      description={
+        team
+          ? `FPL team ${team.teamId} · managed by ${team.managerName}`
+          : viewer.linked
+            ? // Without a manager, FPL didn't name the team either and the title already shows its number.
+              viewer.status?.managerName && `FPL team ${viewer.teamId} · managed by ${viewer.status.managerName}`
+            : `A made-up squad for ${DEMO_USER.name}. Link your own FPL team to see your real players and points.`
+      }
+      actions={
+        viewer.linked ? (
+          <>
+            {team && (
               <a
                 href={`https://fantasy.premierleague.com/entry/${viewer.teamId}/event/${event}`}
                 target="_blank"
@@ -77,28 +73,37 @@ export default async function MyTeamPage() {
               >
                 Open on FPL <ExternalLinkIcon />
               </a>
-              <Link href="/onboarding/fpl" className={cn(buttonVariants({ variant: "ghost" }), "h-9 rounded-full px-3.5")}>
-                <RefreshCwIcon /> Change team
-              </Link>
-            </>
-          ) : (
-            <Link href="/onboarding/fpl" className={cn(buttonVariants(), "h-9 rounded-full px-4 font-semibold")}>
-              <LinkIcon /> Link your FPL team
+            )}
+            <Link href="/onboarding/fpl" className={cn(buttonVariants({ variant: "ghost" }), "h-9 rounded-full px-3.5")}>
+              <RefreshCwIcon /> Change team
             </Link>
-          )
-        }
-      />
+          </>
+        ) : (
+          <Link href="/onboarding/fpl" className={cn(buttonVariants(), "h-9 rounded-full px-4 font-semibold")}>
+            <LinkIcon /> Link your FPL team
+          </Link>
+        )
+      }
+    />
+  );
 
-      {viewer.problem && (
-        <p className="flex items-start gap-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-orange-text" /> {PROBLEM[viewer.problem]}
-        </p>
-      )}
+  if (viewer.status) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <TeamPanel status={viewer.status} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {header}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label={`${labels.liveName} points`}
-          value={viewer.points}
+          value={viewer.points ?? "–"}
           hint={
             <span className="flex flex-wrap items-center gap-1.5">
               <StatusBadge
@@ -197,6 +202,7 @@ export default async function MyTeamPage() {
           <p className="rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
             Make transfers, captain changes and chips on the FPL site as usual. Whatever your team is at each gameweek
             deadline is what plays in your rooms.
+            {team && gw.next && ` Changes you make for ${gw.next.name} show here once its deadline passes.`}
           </p>
         </div>
       </div>

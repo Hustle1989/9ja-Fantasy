@@ -4,13 +4,20 @@
 // lives in a cookie. Ownership is checked for real: we show a code, the manager adds it to
 // their FPL team name, and we read the name back from FPL.
 import { refresh } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { parseTeamId } from "@/lib/fpl/schemas";
 import { makeVerifyCode, nameHasCode, stripCode } from "@/lib/fpl/verify-code";
 import { fetchEntryUncached } from "@/lib/fpl/view";
 import { TEAM_COOKIE, VERIFY_COOKIE } from "@/lib/preview";
+import { isHttpsPage } from "@/lib/preview-types";
 
-const base = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
+const DAY = 60 * 60 * 24;
+
+/** Browsers drop `secure` cookies on plain http, e.g. a phone opening the app at http://192.168.x.x, so only set it on https. */
+async function cookieOptions(maxAge: number) {
+  const h = await headers();
+  return { httpOnly: true, sameSite: "lax" as const, secure: isHttpsPage(h.get("origin"), h.get("x-forwarded-proto")), path: "/", maxAge };
+}
 
 export type FoundTeam = { teamId: number; teamName: string; managerName: string; code: string; nameLocked: boolean };
 export type FindResult = { ok: true; team: FoundTeam } | { ok: false; error: string };
@@ -34,7 +41,7 @@ export async function findTeam(input: string): Promise<FindResult> {
     const entry = await fetchEntryUncached(teamId);
     const pending = await pendingCheck();
     const code = pending?.teamId === teamId ? pending.code : makeVerifyCode();
-    (await cookies()).set(VERIFY_COOKIE, `${teamId}:${code}`, { ...base, maxAge: 60 * 60 });
+    (await cookies()).set(VERIFY_COOKIE, `${teamId}:${code}`, await cookieOptions(60 * 60));
     return {
       ok: true,
       team: {
@@ -60,7 +67,7 @@ export async function checkCode(): Promise<LinkResult> {
       return { ok: false, error: `We can't see ${pending.code} in your team name yet.`, teamName: entry.name };
     }
     const jar = await cookies();
-    jar.set(TEAM_COOKIE, `${pending.teamId}:v`, { ...base, maxAge: 60 * 60 * 24 * 365 });
+    jar.set(TEAM_COOKIE, `${pending.teamId}:v`, await cookieOptions(365 * DAY));
     jar.delete(VERIFY_COOKIE);
     refresh();
     return { ok: true, teamName: stripCode(entry.name, pending.code), verified: true };
@@ -79,7 +86,7 @@ export async function linkWithoutCheck(): Promise<LinkResult> {
   try {
     const entry = await fetchEntryUncached(pending.teamId);
     const jar = await cookies();
-    jar.set(TEAM_COOKIE, `${pending.teamId}:u`, { ...base, maxAge: 60 * 60 * 24 * 365 });
+    jar.set(TEAM_COOKIE, `${pending.teamId}:u`, await cookieOptions(365 * DAY));
     jar.delete(VERIFY_COOKIE);
     refresh();
     return { ok: true, teamName: entry.name, verified: false };

@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Link your FPL team" };
 export default async function OnboardingFplPage() {
   const { viewer, world } = await getPreview();
   const current = viewer.linked && viewer.teamId ? { teamId: viewer.teamId, teamName: viewer.teamName, verified: viewer.verified } : null;
-  return <FplLinkFlow current={current} liveEvent={world.live.event} />;
+  return <FplLinkFlow current={current} status={viewer.status} liveEvent={world.live.event} />;
 }

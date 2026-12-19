@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { SAMPLE_SQUAD, SAMPLE_TEAM, type SampleWorld, sampleWorld, type SquadSlot } from "@/lib/demo/data";
 import { type GameweekState, getGameweek, getManagerTeam, type ManagerTeam } from "@/lib/fpl/view";
-import { parseTeamCookie, type ShellInfo, type TeamInfo } from "@/lib/preview-types";
+import { parseTeamCookie, type ShellInfo, type TeamInfo, type TeamStatus } from "@/lib/preview-types";
 
 export const TEAM_COOKIE = "fpl_team";
 export const VERIFY_COOKIE = "fpl_verify";
@@ -18,12 +18,14 @@ export type Viewer = {
   verified: boolean;
   teamId: number | null;
   teamName: string;
-  /** Points in the current gameweek, after transfer hits. */
-  points: number;
+  /** Points in the current gameweek, after transfer hits. Null when a linked team has none to show. */
+  points: number | null;
+  /** Empty when a linked team has no squad to show: sample players never appear under a real team's name. */
   squad: SquadSlot[];
-  /** Real FPL data for the linked team; null for the sample team or when FPL is unavailable. */
+  /** Real FPL data for the linked team; null for the sample team or when there is none to show. */
   team: ManagerTeam | null;
-  problem: null | "not-found" | "no-picks" | "unavailable";
+  /** Why a linked team has no squad or points to show; null when all is well. */
+  status: TeamStatus | null;
 };
 
 async function linkedTeam() {
@@ -41,7 +43,7 @@ const sampleViewer = (): Viewer => ({
   points: SAMPLE_TEAM.points,
   squad: SAMPLE_SQUAD,
   team: null,
-  problem: null,
+  status: null,
 });
 
 async function getViewer(gw: GameweekState): Promise<Viewer> {
@@ -57,17 +59,28 @@ async function getViewer(gw: GameweekState): Promise<Viewer> {
       points: res.team.points,
       squad: res.team.squad,
       team: res.team,
-      problem: null,
+      status: null,
     };
   }
-  // Keep the team's name if FPL gave it to us; the rooms carry on with sample points.
+  const teamName = res.teamName ?? `FPL team ${link.teamId}`;
+  const firstEvent = res.firstEvent ?? null;
   return {
-    ...sampleViewer(),
     linked: true,
     verified: link.verified,
     teamId: link.teamId,
-    teamName: res.teamName ?? `FPL team ${link.teamId}`,
-    problem: res.reason,
+    teamName,
+    points: null,
+    squad: [],
+    team: null,
+    status: {
+      problem: res.reason,
+      teamId: link.teamId,
+      teamName,
+      managerName: res.managerName ?? null,
+      event: gw.current?.event ?? null,
+      firstEvent,
+      deadline: firstEvent !== null && firstEvent === gw.next?.event ? gw.next.deadline : null,
+    },
   };
 }
 
@@ -85,7 +98,10 @@ function worldFor(gw: GameweekState, me: { team: string; points: number }): Samp
 export const getPreview = cache(async () => {
   const gw = await getGameweek();
   const viewer = await getViewer(gw);
-  const world = worldFor(gw, { team: viewer.teamName, points: viewer.points });
+  // The rooms are sample data. A linked team takes the viewer's place in them once it has real points;
+  // until then the sample team keeps it, so made-up points never appear under a real team's name.
+  const me = viewer.points === null ? { team: SAMPLE_TEAM.name, points: SAMPLE_TEAM.points } : { team: viewer.teamName, points: viewer.points };
+  const world = worldFor(gw, me);
   return { gw, viewer, world };
 });
 

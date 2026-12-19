@@ -6,10 +6,12 @@ import { type FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { checkCode, type FoundTeam, findTeam, linkWithoutCheck, unlinkTeam } from "@/app/(app)/onboarding/fpl/actions";
 import { WaveBackdrop } from "@/components/brand/wave-backdrop";
+import { TeamNotice } from "@/components/game/team-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import type { TeamStatus } from "@/lib/preview-types";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["Team ID", "Verify", "Done"];
@@ -47,10 +49,13 @@ function Stepper({ step }: { step: number }) {
 
 export function FplLinkFlow({
   current,
+  status,
   liveEvent,
 }: {
   /** The team linked now, if any. */
   current: { teamId: number; teamName: string; verified: boolean } | null;
+  /** Why the linked team's players can't be shown yet, if they can't. */
+  status: TeamStatus | null;
   /** FPL's current gameweek, for the example address. */
   liveEvent: number;
 }) {
@@ -264,6 +269,11 @@ export function FplLinkFlow({
                 : `${done.teamName} is linked for this preview, without the ownership check.`}
             </p>
           </div>
+          {status && (
+            <div className="bg-card px-6 pt-6">
+              <TeamNotice status={status} />
+            </div>
+          )}
           <div className="flex flex-col gap-3 bg-card p-6 sm:flex-row">
             <Link href="/my-team" className={cn(buttonVariants(), "h-11 flex-1 rounded-xl font-bold")}>
               See my team <ArrowRightIcon />

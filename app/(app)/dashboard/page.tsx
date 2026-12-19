@@ -5,6 +5,7 @@ import { GlowBlobs, WaveBackdrop } from "@/components/brand/wave-backdrop";
 import { DeadlineCountdown } from "@/components/game/deadline";
 import { ROOM_THEME } from "@/components/game/room-theme";
 import { StatusBadge } from "@/components/game/status-badge";
+import { TeamNotice } from "@/components/game/team-status";
 import { SectionTitle } from "@/components/page-header";
 import { StatTile } from "@/components/stat-tile";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,19 +28,12 @@ function RoomDot({ slug, className }: { slug: keyof typeof ROOM_THEME; className
   return <span className={cn("block size-10 shrink-0 rounded-xl", className)} style={{ backgroundImage: ROOM_THEME[slug].cover }} />;
 }
 
-const PROBLEM: Record<string, string> = {
-  "not-found": "FPL can't find your linked team any more. Link it again to see your real points.",
-  "no-picks": "Your FPL team has no picks for this gameweek yet, so these are sample points.",
-  unavailable: "FPL isn't answering right now, so these are sample points. They'll update when it's back.",
-};
-
 export default async function DashboardPage() {
   const { gw, viewer, world } = await getPreview();
   const labels = gameweekLabels(gw, world);
   const current = world.entries.filter((e) => e.event === world.live.event);
   const settled = world.entries.filter((e) => e.event < world.live.event && (e.status === "settled" || e.status === "cancelled"));
   const notJoined = world.rooms.filter((r) => !r.next.joined);
-  const points = viewer.points;
   const final = world.live.final;
   const matches = labels.matches;
   const progress = matches && matches.total > 0 ? (matches.played / matches.total) * 100 : 0;
@@ -93,10 +87,12 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="flex items-end gap-6">
-            <div>
-              <p className="text-sm text-white/70">{labels.phase === "live" ? "Live points" : `${labels.liveName} points`}</p>
-              <p className="font-display text-7xl leading-none font-black tracking-tight">{points}</p>
-            </div>
+            {viewer.points !== null && (
+              <div>
+                <p className="text-sm text-white/70">{labels.phase === "live" ? "Live points" : `${labels.liveName} points`}</p>
+                <p className="font-display text-7xl leading-none font-black tracking-tight">{viewer.points}</p>
+              </div>
+            )}
             <Link href="/my-team" className={cn(buttonVariants(), "mb-1 h-10 rounded-full bg-white px-4 font-semibold text-[#0a100c] hover:bg-white/90")}>
               My team <ArrowRightIcon />
             </Link>
@@ -104,10 +100,8 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {viewer.problem && (
-        <p className="flex items-start gap-2 rounded-2xl bg-warning/10 px-4 py-3 text-sm">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-orange-text" /> {PROBLEM[viewer.problem]}
-        </p>
+      {viewer.status && (
+        <TeamNotice status={viewer.status} note="The wallet and room results below are sample data, not yours." />
       )}
 
       {/* Stat tiles */}
